@@ -2,7 +2,7 @@ package zone.moddev.mc.baseminerals.migration;
 
 import net.minecraft.util.datafix.DefaultTypeReferences;
 import com.mojang.datafixers.DataFixer;
-import com.mojang.datafixers.Dynamic;
+import com.mojang.serialization.Dynamic;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,7 +25,6 @@ import net.minecraft.nbt.ListNBT;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.fixes.BlockStateFlatteningMap;
-import net.minecraft.world.storage.SaveHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /** Supplies only this world's mineral states during the numeric chunk conversion. */
@@ -39,23 +38,24 @@ public final class LegacyWorldUpgrade {
 
     private LegacyWorldUpgrade() {}
 
-    public static void prepareWorld(CompoundNBT root, File file, SaveHandler handler) {
+    public static CompoundNBT readWorld(File file) throws IOException {
+        CompoundNBT root = CompressedStreamTools.readCompressed(file);
         migrateItems(root.getCompound("Data").getCompound("Player"));
         if (Boolean.getBoolean("baseminerals.debugUpgrade")) {
-            LOGGER.info("World read {} active={} dataVersion={} root={}", file, handler != null,
-                    root.getCompound("Data").getInt("DataVersion"), root.keySet());
+            LOGGER.info("World read {} dataVersion={} root={}", file,
+                    root.getCompound("Data").getInt("DataVersion"), root.getAllKeys());
         }
         ListNBT minerals = mineralIds(root);
-        if (minerals.isEmpty()) return;
+        if (minerals.isEmpty()) return root;
         try {
             Path directory = file.getCanonicalFile().getParentFile().toPath();
             // Force Upgrade reads WorldInfo without a SaveHandler and can rewrite level.dat
             // before the upgrade thread sees its first chunk. Remember the original read.
             DISCOVERED.put(directory, minerals);
-            if (handler != null) persistRegistry(directory, minerals);
         } catch (IOException e) {
             throw new IllegalStateException("Could not preserve the old Base Minerals registry from " + file, e);
         }
+        return root;
     }
 
     private static ListNBT mineralIds(CompoundNBT root) {
@@ -67,7 +67,7 @@ public final class LegacyWorldUpgrade {
             if (id.getString("K").startsWith("baseminerals:")) minerals.add(id.copy());
         }
         if (Boolean.getBoolean("baseminerals.debugUpgrade")) {
-            LOGGER.info("Registry scan {} block IDs, {} mineral IDs (root {})", ids.size(), minerals.size(), root.keySet());
+            LOGGER.info("Registry scan {} block IDs, {} mineral IDs (root {})", ids.size(), minerals.size(), root.getAllKeys());
         }
         return minerals;
     }
@@ -178,9 +178,9 @@ public final class LegacyWorldUpgrade {
             Block block = ForgeRegistries.BLOCKS.getValue(name);
             Dynamic<?>[] entries = new Dynamic<?>[16];
             for (int meta = 0; meta < entries.length; meta++) {
-                BlockState state = block.getDefaultState();
-                if (block instanceof FlowingFluidBlock) state = state.with(FlowingFluidBlock.LEVEL, meta);
-                entries[meta] = BlockStateFlatteningMap.makeDynamic(NBTUtil.writeBlockState(state).toString());
+                BlockState state = block.defaultBlockState();
+                if (block instanceof FlowingFluidBlock) state = state.setValue(FlowingFluidBlock.LEVEL, meta);
+                entries[meta] = BlockStateFlatteningMap.parse(NBTUtil.writeBlockState(state).toString());
             }
             result.put(numeric, entries);
         }
@@ -202,7 +202,7 @@ public final class LegacyWorldUpgrade {
                     if (tag.isEmpty()) compound.remove("tag");
                 }
             }
-            for (String key : new ArrayList<>(compound.keySet())) migrateItems(compound.get(key));
+            for (String key : new ArrayList<>(compound.getAllKeys())) migrateItems(compound.get(key));
         } else if (value instanceof ListNBT) {
             ListNBT list = (ListNBT) value;
             for (int i = 0; i < list.size(); i++) migrateItems(list.get(i));

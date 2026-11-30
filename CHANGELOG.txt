@@ -1,10 +1,18 @@
+2.5.2.116051 for Minecraft 1.16.5
+
+This brings the local 1.15.2 port across to Forge 36, keeping the mineral IDs, overlays, drops, hammer tags, recipes and ore defaults. Base Metals 3.1.2.116051 remains optional. The build uses the published OreSpawn 4.1.7.116051. Modern Metals 3.0.0.116051 also supplies shared crushing when installed.
+
+Loot registration, fluid APIs and tool requirements now use the 1.16 equivalents. Old-world conversion follows the new level reader and player storage while keeping each save's original numeric block mapping. Keep the full save and baseminerals-legacy-registry.dat together when upgrading a copy.
+
+The older material settings screens and Tinkers integration remain unported. A matching Modern Metals 1.16 build is not available yet. This candidate has not been released.
+
 2.5.2.115021 for Minecraft 1.15.2
 
-This brings the released 1.14.4 build across to Forge 31, using OreSpawn 4.1.7.115021. The minerals, drops, hammer mining tags, recipes and ore defaults carry forward. Base Metals 3.0.3.115021 remains optional.
+This brings the released 1.14.4 build across to Forge 31, using OreSpawn 4.1.7.115021. The minerals, drops, hammer mining tags, recipes and ore defaults carry forward. Base Metals 3.0.2.115021 remains optional.
 
 Ore and molten-fluid rendering now uses the 1.15 render-layer API. The old-world conversion follows the new chunk loader while keeping each save's own numeric registry mapping. Keep the full save and baseminerals-legacy-registry.dat together when upgrading a copy.
 
-Modern Metals 3.0.0.115021 also supplies shared crushing when installed.
+The manual Base Metals launch pins the local ore-overlay spacing and UV correction. A matching Modern Metals 1.15 build is not available yet. The older material settings screens and Tinkers integration remain unavailable.
 
 2.5.2.114041 for Minecraft 1.14.4
 

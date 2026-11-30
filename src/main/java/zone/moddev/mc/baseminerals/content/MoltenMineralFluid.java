@@ -4,7 +4,7 @@ import net.minecraft.block.FlowingFluidBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.fluid.FlowingFluid;
 import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.IFluidState;
+import net.minecraft.fluid.FluidState;
 import net.minecraft.item.Item;
 import net.minecraft.state.StateContainer;
 import net.minecraft.util.Direction;
@@ -31,43 +31,44 @@ public abstract class MoltenMineralFluid extends FlowingFluid {
     }
 
 
-    @Override public Fluid getFlowingFluid() { return content.flowing; }
-    @Override public Fluid getStillFluid() { return content.source; }
-    @Override public Item getFilledBucket() { return content.bucket; }
+    @Override public Fluid getFlowing() { return content.flowing; }
+    @Override public Fluid getSource() { return content.source; }
+    @Override public Item getBucket() { return content.bucket; }
 
-    @Override protected boolean canSourcesMultiply() { return false; }
-    @Override protected void beforeReplacingBlock(IWorld world, BlockPos pos, BlockState state) {
-        net.minecraft.block.Block.spawnDrops(state, world.getWorld(), pos);
+    @Override protected boolean canConvertToSource() { return false; }
+    @Override protected void beforeDestroyingBlock(IWorld world, BlockPos pos, BlockState state) {
+        net.minecraft.block.Block.dropResources(state, world, pos,
+                state.hasTileEntity() ? world.getBlockEntity(pos) : null);
     }
     @Override public int getSlopeFindDistance(IWorldReader world) { return 2; }
-    @Override public int getLevelDecreasePerBlock(IWorldReader world) { return 2; }
-    @Override public int getTickRate(IWorldReader world) { return 30; }
+    @Override public int getDropOff(IWorldReader world) { return 2; }
+    @Override public int getTickDelay(IWorldReader world) { return 30; }
     @Override protected float getExplosionResistance() { return 100.0F; }
-    @Override public boolean isEquivalentTo(Fluid fluid) {
+    @Override public boolean isSame(Fluid fluid) {
         return fluid == content.source || fluid == content.flowing;
     }
-    @Override protected boolean canDisplace(IFluidState state, net.minecraft.world.IBlockReader world,
+    @Override protected boolean canBeReplacedWith(FluidState state, net.minecraft.world.IBlockReader world,
             BlockPos pos, Fluid fluid, Direction direction) {
-        return direction == Direction.DOWN && !fluid.isEquivalentTo(this);
+        return direction == Direction.DOWN && !fluid.isSame(this);
     }
-    @Override public BlockState getBlockState(IFluidState state) {
-        return content.block.getDefaultState()
-                .with(FlowingFluidBlock.LEVEL, Integer.valueOf(getLevelFromState(state)));
+    @Override public BlockState createLegacyBlock(FluidState state) {
+        return content.block.defaultBlockState()
+                .setValue(FlowingFluidBlock.LEVEL, Integer.valueOf(getLegacyLevel(state)));
     }
 
     public static final class Flowing extends MoltenMineralFluid {
         public Flowing(MineralContent.Molten content) { super(content); }
-        @Override protected void fillStateContainer(StateContainer.Builder<Fluid, IFluidState> builder) {
-            super.fillStateContainer(builder);
-            builder.add(LEVEL_1_8);
+        @Override protected void createFluidStateDefinition(StateContainer.Builder<Fluid, FluidState> builder) {
+            super.createFluidStateDefinition(builder);
+            builder.add(LEVEL);
         }
-        @Override public int getLevel(IFluidState state) { return state.get(LEVEL_1_8); }
-        @Override public boolean isSource(IFluidState state) { return false; }
+        @Override public int getAmount(FluidState state) { return state.getValue(LEVEL); }
+        @Override public boolean isSource(FluidState state) { return false; }
     }
 
     public static final class Source extends MoltenMineralFluid {
         public Source(MineralContent.Molten content) { super(content); }
-        @Override public int getLevel(IFluidState state) { return 8; }
-        @Override public boolean isSource(IFluidState state) { return true; }
+        @Override public int getAmount(FluidState state) { return 8; }
+        @Override public boolean isSource(FluidState state) { return true; }
     }
 }

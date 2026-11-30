@@ -24,7 +24,7 @@ Renamer 1.1.5 and Foojay 1.0.0 remain; Gradle uses Java 17 and Mavenizer Java 25
   fixing. Keep the mapping sidecar for later unloaded chunks. Do not derive the
   world from a global current-save variable or a single shared numeric map.
 - Continue to enqueue the typed schema-5 provider through OreSpawn's public
-  API. Pin public OreSpawn 4.1.7.115021 and optional Base Metals 3.0.3.115021 by
+  API. Pin public OreSpawn 4.1.7.115021 and optional Base Metals 3.0.2.115021 by
   SHA-256. OreSpawn owns placement and saved-profile merging.
 - No matching Modern Metals 1.15 artifact or checkout was found at port start.
   Do not load its 1.14 jar. Keep the optional crushing bridge and future local

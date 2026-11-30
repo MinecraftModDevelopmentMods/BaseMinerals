@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "baseminerals:lithium_block",
+    "baseminerals:niter_block",
+    "baseminerals:phosphorus_block",
+    "baseminerals:potash_block",
+    "baseminerals:salt_block",
+    "baseminerals:saltpeter_block",
+    "baseminerals:silicon_block",
+    "baseminerals:sulfur_block"
+  ]
+}

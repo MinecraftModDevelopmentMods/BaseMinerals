@@ -12,12 +12,12 @@ import net.minecraft.world.World;
 /** Keeps molten-block heat without declaring the custom fluids to be vanilla lava. */
 public final class MoltenMineralBlock extends FlowingFluidBlock {
     public MoltenMineralBlock(FlowingFluid fluid, Properties properties) { super(fluid, properties); }
-    @Override public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
-        super.onEntityCollision(state, world, pos, entity);
-        if (!world.isRemote && entity instanceof LivingEntity && !entity.isImmuneToFire() && !entity.isInLava()
-                && entity.getBoundingBox().minY < pos.getY() + state.getFluidState().getActualHeight(world, pos)) {
-            entity.attackEntityFrom(DamageSource.LAVA, 4.0F);
-            entity.setFire(15);
+    @Override public void entityInside(BlockState state, World world, BlockPos pos, Entity entity) {
+        super.entityInside(state, world, pos, entity);
+        if (!world.isClientSide && entity instanceof LivingEntity && !entity.fireImmune() && !entity.isInLava()
+                && entity.getBoundingBox().minY < pos.getY() + state.getFluidState().getHeight(world, pos)) {
+            entity.hurt(DamageSource.LAVA, 4.0F);
+            entity.setSecondsOnFire(15);
         }
     }
 }

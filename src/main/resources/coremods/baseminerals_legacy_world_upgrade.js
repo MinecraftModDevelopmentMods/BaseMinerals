@@ -34,7 +34,7 @@ function initializeCoreMod() {
         'baseminerals_numeric_states': {
             'target': { 'type': 'CLASS', 'name': 'net.minecraft.util.datafix.fixes.BlockStateFlatteningMap' },
             'transformer': function(node) {
-                var descriptor = '(I)Lcom/mojang/datafixers/Dynamic;';
+                var descriptor = '(I)Lcom/mojang/serialization/Dynamic;';
                 for (var i = 0; i < node.methods.size(); i++) {
                     var method = node.methods.get(i);
                     if (method.desc !== descriptor) continue;
@@ -50,30 +50,28 @@ function initializeCoreMod() {
                     method.instructions.insert(prefix);
                     return node;
                 }
-                throw new Error('Base Minerals could not find the Forge 31 numeric state converter');
+                throw new Error('Base Minerals could not find the Forge 36 numeric state converter');
             }
         },
         'baseminerals_save_registry': {
             'target': { 'type': 'CLASS', 'name': 'net.minecraft.world.storage.SaveFormat' },
             'transformer': function(node) {
-                var descriptor = '(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;'
-                    + 'Lnet/minecraft/world/storage/SaveHandler;)Lnet/minecraft/world/storage/WorldInfo;';
+                var patched = 0;
                 for (var i = 0; i < node.methods.size(); i++) {
                     var method = node.methods.get(i);
-                    if (method.desc !== descriptor) continue;
-                    for (var insn = method.instructions.getFirst(); insn !== null; insn = insn.getNext()) {
-                        if (!isNbtRead(insn)) continue;
-                        var prepare = new InsnList();
-                        prepare.add(new VarInsnNode(Opcodes.ALOAD, insn.var));
-                        prepare.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                        prepare.add(new VarInsnNode(Opcodes.ALOAD, 2));
-                        prepare.add(call('prepareWorld', '(' + NBT
-                            + 'Ljava/io/File;Lnet/minecraft/world/storage/SaveHandler;)V'));
-                        method.instructions.insert(insn, prepare);
-                        return node;
+                    for (var insn = method.instructions.getFirst(); insn !== null;) {
+                        var next = insn.getNext();
+                        if (insn.getOpcode() === Opcodes.INVOKESTATIC
+                                && insn.owner === 'net/minecraft/nbt/CompressedStreamTools'
+                                && insn.desc === '(Ljava/io/File;)' + NBT) {
+                            method.instructions.set(insn, call('readWorld', insn.desc));
+                            patched++;
+                        }
+                        insn = next;
                     }
                 }
-                throw new Error('Base Minerals could not find the Forge 31 world registry reader');
+                if (patched === 0) throw new Error('Base Minerals could not wrap the Forge 36 world registry readers');
+                return node;
             }
         },
         'baseminerals_region_directory': {
@@ -85,7 +83,7 @@ function initializeCoreMod() {
                 var patched = 0;
                 for (var i = 0; i < node.methods.size(); ++i) {
                     var method = node.methods.get(i);
-                    if (method.name !== '<init>' || method.desc !== '(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V') continue;
+                    if (method.name !== '<init>' || method.desc !== '(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;Z)V') continue;
                     for (var insn = method.instructions.getFirst(); insn !== null; insn = insn.getNext()) {
                         if (insn.getOpcode() !== Opcodes.RETURN) continue;
                         var capture = new InsnList();
@@ -96,7 +94,7 @@ function initializeCoreMod() {
                         patched++;
                     }
                 }
-                if (patched !== 1) throw new Error('Base Minerals could not capture the Forge 31 chunk directory');
+                if (patched !== 1) throw new Error('Base Minerals could not capture the Forge 36 chunk directory');
                 var getter = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL,
                     'baseminerals$getRegionDirectory', '()Ljava/io/File;', null, null);
                 getter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -113,7 +111,7 @@ function initializeCoreMod() {
                 var patched = 0;
                 for (var i = 0; i < node.methods.size(); ++i) {
                     var method = node.methods.get(i);
-                    if (method.desc !== '(Lnet/minecraft/world/dimension/DimensionType;Ljava/util/function/Supplier;' + NBT + ')' + NBT) continue;
+                    if (method.desc !== '(Lnet/minecraft/util/RegistryKey;Ljava/util/function/Supplier;' + NBT + ')' + NBT) continue;
                     for (var insn = method.instructions.getFirst(); insn !== null;) {
                         var next = insn.getNext();
                         if (insn.getOpcode() === Opcodes.INVOKESTATIC && insn.owner === 'net/minecraft/nbt/NBTUtil') {
@@ -134,12 +132,12 @@ function initializeCoreMod() {
                         insn = next;
                     }
                 }
-                if (patched !== 2) throw new Error('Base Minerals could not wrap both Forge 31 chunk upgrades');
+                if (patched !== 2) throw new Error('Base Minerals could not wrap both Forge 36 chunk upgrades');
                 return node;
             }
         },
         'baseminerals_player_upgrade': {
-            'target': { 'type': 'CLASS', 'name': 'net.minecraft.world.storage.SaveHandler' },
+            'target': { 'type': 'CLASS', 'name': 'net.minecraft.world.storage.PlayerData' },
             'transformer': function(node) {
                 var patched = 0;
                 for (var i = 0; i < node.methods.size(); i++) {
@@ -153,7 +151,7 @@ function initializeCoreMod() {
                         patched++;
                     }
                 }
-                if (patched === 0) throw new Error('Base Minerals could not find the Forge 31 player data reader');
+                if (patched === 0) throw new Error('Base Minerals could not find the Forge 36 player data reader');
                 return node;
             }
         }
