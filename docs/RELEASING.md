@@ -1,18 +1,18 @@
-# Releasing Base Minerals for Minecraft 1.15.2
+# Releasing Base Minerals for Minecraft 1.16.5
 
 Build with Java 17, Temurin 8u502-b07 for compilation and Java 25 for
-Mavenizer. Run check, build, verify115ReleaseArtifacts,
-write115ReleaseChecksums, genEclipseRuns and eclipse. Keep the packaged
+Mavenizer. Run check, build, verify116ReleaseArtifacts,
+write116ReleaseChecksums, genEclipseRuns and eclipse. Keep the packaged
 gameplay and saved-world checks local, then complete manual testing.
 
-The new master-1.15.2 branch needs to be established on MMD before opening its
+The new master-1.16.5 branch needs to be established on MMD before opening its
 first port PR. After manual acceptance, open a PR from the fork to that branch.
 After merging, wait for the successful push CI run and download
-BaseMinerals-1.15.2-<merged SHA>. Compare
+BaseMinerals-1.16.5-<merged SHA>. Compare
 all three jars with the locally qualified bundle. The CI bundle contains
 the player, sources and Javadoc jars, SHA256SUMS and CHANGELOG.txt.
 
-Run deploy-release.yml on master-1.15.2 with the release version, full merged
+Run deploy-release.yml on master-1.16.5 with the release version, full merged
 commit and qualified game-jar SHA-256. Leave confirm_live_publication false
 for verification. Set it true only when publication is authorised. The
 workflow checks the branch tip, successful merged CI and bundle hashes,
@@ -27,6 +27,4 @@ Verify anonymous downloads and hashes on all three services, including the
 CurseForge dependency metadata. If a publication job fails, preserve its
 logs and retry only the failed job; do not duplicate an accepted upload.
 Base Metals is optional and OreSpawn is required. Publish Base Metals first
-and keep the compatibility pin on its public 1.15.2 release. The local
-Base Metals model fix must be released and repinned before the public combined
-stack is accepted. No Modern Metals 1.15 artifact is currently qualified.
+and keep the compatibility pins on the public Base Metals and Modern Metals releases.

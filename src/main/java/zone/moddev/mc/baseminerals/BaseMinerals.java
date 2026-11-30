@@ -9,12 +9,15 @@ import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import zone.moddev.mc.baseminerals.client.MineralFluidRenderer;
 import zone.moddev.mc.baseminerals.loot.MineralPowderCount;
-import net.minecraft.world.storage.loot.functions.LootFunctionManager;
+import net.minecraft.loot.LootFunctionType;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.registry.Registry;
 import zone.moddev.mc.baseminerals.worldgen.BaseMineralsWorldgenProvider;
 
 @Mod(BaseMinerals.MOD_ID)
 public final class BaseMinerals {
     public static final String MOD_ID = "baseminerals";
+    public static LootFunctionType MINERAL_POWDER_COUNT;
 
     public BaseMinerals() {
         DistExecutor.runWhenOn(Dist.CLIENT, () -> MineralFluidRenderer::register);
@@ -23,8 +26,10 @@ public final class BaseMinerals {
     }
 
     private void setup(FMLCommonSetupEvent event) {
-        DeferredWorkQueue.runLater(() -> {
-            LootFunctionManager.registerFunction(new MineralPowderCount.Serializer());
+        event.enqueueWork(() -> {
+            MINERAL_POWDER_COUNT = Registry.register(Registry.LOOT_FUNCTION_TYPE,
+                    new ResourceLocation(MOD_ID, "mineral_powder_count"),
+                    new LootFunctionType(new MineralPowderCount.Serializer()));
         });
     }
 

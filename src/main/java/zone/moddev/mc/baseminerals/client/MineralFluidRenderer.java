@@ -19,13 +19,13 @@ public final class MineralFluidRenderer {
             for (net.minecraft.block.Block block : net.minecraftforge.registries.ForgeRegistries.BLOCKS) {
                 if (!"baseminerals".equals(block.getRegistryName().getNamespace())) continue;
                 if (block instanceof zone.moddev.mc.baseminerals.content.MoltenMineralBlock)
-                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(block, net.minecraft.client.renderer.RenderType.getTranslucent());
+                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(block, net.minecraft.client.renderer.RenderType.translucent());
                 else if (block.getRegistryName().getPath().endsWith("_ore"))
-                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(block, net.minecraft.client.renderer.RenderType.getCutoutMipped());
+                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(block, net.minecraft.client.renderer.RenderType.cutoutMipped());
             }
             for (net.minecraft.fluid.Fluid fluid : net.minecraftforge.registries.ForgeRegistries.FLUIDS)
                 if (MineralContent.ownsFluid(fluid))
-                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(fluid, net.minecraft.client.renderer.RenderType.getTranslucent());
+                    net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(fluid, net.minecraft.client.renderer.RenderType.translucent());
         });
     }
     private static void bucketColours(ColorHandlerEvent.Item event) {

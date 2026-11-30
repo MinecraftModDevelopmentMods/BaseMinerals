@@ -40,7 +40,7 @@ def stageRunClasses = tasks.register('stageRunClasses', Sync) {
 }
 
 minecraft {
-    mappings channel: 'snapshot', version: '20200514-1.15.1'
+    mappings channel: 'official', version: '1.16.5'
     if (gradle.startParameter.offline) mavenizerArguments.add('--offline')
     runs {
         configureEach {
@@ -49,10 +49,10 @@ minecraft {
                     providers.gradleProperty('baseMineralsRunDirectory').getOrElse('run'))
             mods { baseminerals { source sourceSets.main } }
             environment 'target', name.toLowerCase().contains('client') ? 'fmluserdevclient' : 'fmluserdevserver'
-            environment 'MC_VERSION', '1.15.2'
-            environment 'MCP_VERSION', '20200515.085601'
-            environment 'MCP_MAPPINGS', 'snapshot_20200514-1.15.1'
-            environment 'FORGE_VERSION', '31.2.57'
+            environment 'MC_VERSION', '1.16.5'
+            environment 'MCP_VERSION', '20210116.111650'
+            environment 'MCP_MAPPINGS', 'official_1.16.5'
+            environment 'FORGE_VERSION', '36.2.34'
             environment 'FORGE_GROUP', 'net.minecraftforge'
             def path = modClasses.get().asFile.absolutePath
             environment 'MOD_CLASSES', "baseminerals%%${path}${File.pathSeparator}baseminerals%%${path}"
@@ -91,11 +91,24 @@ repositories {
 }
 
 def specs = new JsonSlurper().parse(file('gradle/dependencies.json'))
+def unpublishedDependencies = specs.findAll { it.provenance == 'unpublished-qualified-local' }
+if (providers.gradleProperty('releaseBuild').map { it.toBoolean() }.orElse(false).get()
+        && !unpublishedDependencies.isEmpty()) {
+    throw new GradleException('Publication is blocked: pin the published OreSpawn 1.16.5 release first.')
+}
+tasks.configureEach {
+    if (name.startsWith('publish') || name == 'verify116PreparedReleaseArtifacts') {
+        doFirst {
+            if (!unpublishedDependencies.isEmpty())
+                throw new GradleException('Publication is blocked: pin the published OreSpawn 1.16.5 release first.')
+        }
+    }
+}
 configurations {
     pinnedMods { canBeConsumed = false; transitive = false }
 }
 dependencies {
-    implementation minecraft.dependency('net.minecraftforge:forge:1.15.2-31.2.57')
+    implementation minecraft.dependency('net.minecraftforge:forge:1.16.5-36.2.34')
     specs.each { spec ->
         pinnedMods spec.coordinate
         if (spec.runtime) implementation renamer.dependency(spec.coordinate)
@@ -143,18 +156,18 @@ tasks.named('test') { useJUnitPlatform() }
 
 sourceSets {
     generationProbe {
-        java.srcDirs = ['tools/validation/port115/generation-probe/java']
-        resources.srcDirs = ['tools/validation/port115/generation-probe/resources']
+        java.srcDirs = ['tools/validation/port116/generation-probe/java']
+        resources.srcDirs = ['tools/validation/port116/generation-probe/resources']
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
     clientProbe {
-        java.srcDirs = ['tools/validation/port115/client-probe/java']
-        resources.srcDirs = ['tools/validation/port115/client-probe/resources']
+        java.srcDirs = ['tools/validation/port116/client-probe/java']
+        resources.srcDirs = ['tools/validation/port116/client-probe/resources']
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
     miningProbe {
-        java.srcDirs = ['tools/validation/port115/mining-probe/java']
-        resources.srcDirs = ['tools/validation/port115/mining-probe/resources']
+        java.srcDirs = ['tools/validation/port116/mining-probe/java']
+        resources.srcDirs = ['tools/validation/port116/mining-probe/resources']
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
 }
@@ -198,11 +211,11 @@ tasks.register('verifyStartupRegistration', Exec) {
     commandLine 'node', '--test', 'tools/test_fluid_registration.js'
 }
 tasks.named('check') { dependsOn 'verifyStartupRegistration' }
-tasks.register('verify115Resources', Exec) {
+tasks.register('verify116Resources', Exec) {
     group = 'verification'
-    commandLine 'node', '--test', 'tools/test_115_resources.js'
+    commandLine 'node', '--test', 'tools/test_116_resources.js'
 }
-tasks.named('check') { dependsOn 'verify115Resources' }
+tasks.named('check') { dependsOn 'verify116Resources' }
 ['client', 'server'].each { run ->
     tasks.matching { it.name == 'run' + run.capitalize() }.configureEach {
         dependsOn stageRunClasses
@@ -269,8 +282,8 @@ tasks.named('processResources', ProcessResources) {
 
 apply from: 'gradle/ore-models.gradle'
 
-apply from: 'gradle/release-115.gradle'
+apply from: 'gradle/release-116.gradle'
 
 apply from: 'gradle/normalize-javadoc-trees.gradle'
 
-apply from: 'gradle/compatibility-115.gradle'
+apply from: 'gradle/compatibility-116.gradle'

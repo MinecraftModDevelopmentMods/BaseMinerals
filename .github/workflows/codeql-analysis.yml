@@ -3,11 +3,11 @@ name: CodeQL
 on:
   push:
     branches:
-      - master-1.15.2
-      - feature/baseminerals-1.15.2
+      - master-1.16.5
+      - feature/baseminerals-1.16.5
   pull_request:
     branches:
-      - master-1.15.2
+      - master-1.16.5
   schedule:
     - cron: '47 7 * * 4'
 

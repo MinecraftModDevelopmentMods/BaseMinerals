@@ -30,6 +30,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
     parser.add_argument("--cache", type=Path, help="Existing Gradle user home; matching files are verified before reuse")
+    parser.add_argument("--orespawn-candidate", type=Path, help="Exact qualified local OreSpawn jar, until its release is published")
     args = parser.parse_args()
     specs = json.loads(Path(__file__).with_name("dependencies.json").read_text(encoding="utf-8"))
     destination = args.destination.resolve()
@@ -43,6 +44,15 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
 
         if not target.exists():
+            if spec.get("provenance") == "unpublished-qualified-local":
+                if spec["id"] != "orespawn" or args.orespawn_candidate is None:
+                    raise ValueError("Supply --orespawn-candidate with the qualified local jar; this dependency is not published")
+                data = args.orespawn_candidate.read_bytes()
+                if hashlib.sha256(data).hexdigest().upper() != spec["sha256"]:
+                    raise ValueError("Local OreSpawn candidate checksum mismatch")
+                target.write_bytes(data)
+                print(spec["id"], spec["sha256"], "local/unpublished", flush=True)
+                continue
             cached = list((args.cache / "caches/modules-2/files-2.1" / group / artifact / version).glob("*/" + filename)) if args.cache else []
             if cached:
                 data = cached[0].read_bytes()

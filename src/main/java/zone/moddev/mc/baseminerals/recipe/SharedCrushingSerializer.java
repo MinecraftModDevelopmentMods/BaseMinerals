@@ -26,7 +26,7 @@ public final class SharedCrushingSerializer extends ForgeRegistryEntry<IRecipeSe
     }
 
     @Override
-    public IRecipe read(ResourceLocation id, JsonObject json) {
+    public IRecipe fromJson(ResourceLocation id, JsonObject json) {
         ModList mods = ModList.get();
         String host;
         if (mods.isLoaded("basemetals")) {
@@ -40,16 +40,16 @@ public final class SharedCrushingSerializer extends ForgeRegistryEntry<IRecipeSe
         shared.addProperty("type", host + ":crushing");
         shared.add("ingredient", json.get("ingredient"));
         shared.add("result", json.get("result"));
-        return RecipeManager.deserializeRecipe(id, shared);
+        return RecipeManager.fromJson(id, shared);
     }
 
     @Override
-    public IRecipe read(ResourceLocation id, PacketBuffer buffer) {
+    public IRecipe fromNetwork(ResourceLocation id, PacketBuffer buffer) {
         throw new UnsupportedOperationException("Shared crushing uses the selected mod's serializer for sync");
     }
 
     @Override
-    public void write(PacketBuffer buffer, IRecipe recipe) {
+    public void toNetwork(PacketBuffer buffer, IRecipe recipe) {
         throw new UnsupportedOperationException("Shared crushing uses the selected mod's serializer for sync");
     }
 

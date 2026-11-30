@@ -36,7 +36,7 @@ public final class MineralContent {
     private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
     private static final Map<String, Molten> MOLTEN = new LinkedHashMap<>();
     private static final ItemGroup GROUP = new ItemGroup(BaseMinerals.MOD_ID) {
-        @Override public ItemStack createIcon() { return new ItemStack(BLOCKS.get("sulfur_ore")); }
+        @Override public ItemStack makeIcon() { return new ItemStack(BLOCKS.get("sulfur_ore")); }
     };
 
     private MineralContent() {}
@@ -66,8 +66,8 @@ public final class MineralContent {
             if (!"silicon".equals(name)) putBlock(event, name + "_ore", new MineralBlock(name, true));
         }
         MOLTEN.forEach((name, molten) -> {
-            molten.block = new MoltenMineralBlock(molten.source, Block.Properties.create(Material.LAVA)
-                    .doesNotBlockMovement().hardnessAndResistance(100.0F).lightValue(10).variableOpacity());
+            molten.block = new MoltenMineralBlock(molten.source, Block.Properties.of(Material.LAVA)
+                    .noCollission().strength(100.0F).lightLevel(state -> 10).dynamicShape());
             putBlock(event, name, molten.block);
         });
     }
@@ -89,7 +89,7 @@ public final class MineralContent {
         MOLTEN.forEach((name, molten) -> {
             putItem(event, name + "_ingot", new Item(itemProperties()));
             putItem(event, name + "_nugget", new Item(itemProperties()));
-            molten.bucket = new BucketItem(molten.source, itemProperties().containerItem(Items.BUCKET).maxStackSize(1));
+            molten.bucket = new BucketItem(molten.source, itemProperties().craftRemainder(Items.BUCKET).stacksTo(1));
             putItem(event, name + "_bucket", molten.bucket);
         });
         putItem(event, "silicon_blend", new Item(itemProperties()));
@@ -100,7 +100,7 @@ public final class MineralContent {
         event.getRegistry().register(item.setRegistryName(id(name)));
     }
 
-    private static Item.Properties itemProperties() { return new Item.Properties().group(GROUP); }
+    private static Item.Properties itemProperties() { return new Item.Properties().tab(GROUP); }
     public static ResourceLocation id(String name) { return new ResourceLocation(BaseMinerals.MOD_ID, name); }
     public static boolean ownsFluid(Fluid fluid) { return fluid instanceof MoltenMineralFluid; }
     public static Item bucket(String material) { return MOLTEN.get(material).bucket; }
@@ -131,15 +131,12 @@ public final class MineralContent {
             float hardness = ore ? 5.0F : metal ? 16.0F : 10.0F;
             // The old library stored resistance at five times Minecraft's exposed value.
             float resistance = (metal ? 4.0F : 1.0F) * (ore ? 0.75F : 1.0F);
-            return Block.Properties.create(metal && !ore ? Material.IRON : Material.ROCK)
+            return Block.Properties.of(metal && !ore ? Material.METAL : Material.STONE)
                     .sound(metal && !ore ? SoundType.METAL : SoundType.STONE)
-                    .hardnessAndResistance(hardness, resistance);
+                    .strength(hardness, resistance).requiresCorrectToolForDrops();
         }
 
         @Override public ToolType getHarvestTool(BlockState state) { return ToolType.PICKAXE; }
         @Override public int getHarvestLevel(BlockState state) { return harvestLevel; }
-        @Override public boolean isBeaconBase(BlockState state, IWorldReader world, BlockPos pos, BlockPos beacon) {
-            return !ore;
-        }
     }
 }
